@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Strength Challenge</title>
+<style>
+  :root{--bg:#e6edf2;--card:#fff;--ink:#14213d;--muted:#5b6b82;--line:#cfd9e3;
+    --weak:#c8453b;--mid:#e09a2b;--good:#2f8f5b;--best:#1b6ca8;--lv:var(--line)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    line-height:1.5;display:flex;justify-content:center;padding:24px 14px}
+  main{width:100%;max-width:580px}
+  h1{font-size:1.6rem;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .card{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:18px;box-shadow:6px 6px 0 var(--ink);position:relative}
+  .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:10px}
+  .dots{display:flex;gap:6px}
+  .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);background:transparent}
+  .dot.done{background:var(--good)} .dot.now{background:var(--mid)}
+  .mission{background:#f3f7fa;border-left:5px solid var(--best);padding:10px 12px;margin-bottom:12px;border-radius:4px}
+
+  /* scene: lock + hacker */
+  .scene{display:flex;align-items:center;gap:10px;background:linear-gradient(#dfe9f1,#f3f7fa);
+    border:2px solid var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+  .lock{width:104px;flex:none;overflow:visible}
+  .lock .body{fill:var(--lv);stroke:var(--ink);stroke-width:4;transition:fill .3s}
+  .lock .shackle{fill:none;stroke:var(--ink);stroke-width:9;stroke-linecap:round;
+    transform-origin:82px 60px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+  .lock.open .shackle{transform:translateY(-14px) rotate(-28deg)}
+  .lock .key{fill:var(--ink)}
+  .lock .glow{fill:none;stroke:var(--best);stroke-width:5;opacity:0;transition:opacity .3s}
+  .lock.max .glow{opacity:.5;animation:pulse 1.6s infinite}
+  .lock.wiggle{animation:wig .5s}
+  @keyframes pulse{50%{opacity:.15}}
+  @keyframes wig{20%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+  .hacker{flex:1;min-width:0}
+  .face{font-size:2.6rem;line-height:1;display:inline-block;transition:transform .2s}
+  .face.pop{transform:scale(1.25) rotate(-6deg)}
+  .bubble{position:relative;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 10px;
+    margin-top:6px;font-size:.92rem;font-weight:700}
+  .bubble::before{content:"";position:absolute;top:-9px;left:18px;border:8px solid transparent;
+    border-bottom-color:var(--ink);border-top:0}
+  .crack{font-size:.85rem;color:var(--muted);margin-top:6px}
+  .crack b{color:var(--ink)}
+
+  .row{display:flex;gap:8px}
+  input{flex:1;font:inherit;font-size:1.1rem;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;min-width:0}
+  button{font:inherit;font-weight:700;cursor:pointer;border:2px solid var(--ink);border-radius:8px;padding:10px 14px;background:var(--ink);color:#fff}
+  button.ghost{background:#fff;color:var(--ink)}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--best);outline-offset:2px}
+  .meter{height:16px;background:var(--line);border-radius:99px;margin:14px 0 6px;overflow:hidden;border:2px solid var(--ink)}
+  .bar{height:100%;width:0;background:var(--weak);transition:width .3s,background .3s;
+    background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.25) 0 8px,transparent 8px 16px)}
+  .label{display:flex;justify-content:space-between;font-weight:700}
+  ul{list-style:none;padding:0;margin:12px 0}
+  li{padding:3px 0;color:var(--muted)} li.ok{color:var(--good)} li.bad{color:var(--weak)}
+  li::before{content:"✗ ";font-weight:700} li.ok::before{content:"✓ "}
+  .msg{min-height:1.5em;font-weight:700;margin:8px 0}
+  .msg.win{color:var(--good)} .msg.lose{color:var(--weak)}
+  .note{font-size:.85rem;color:var(--muted);margin-top:14px}
+  .shake{animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+  .end h2{margin-top:0} .tips li{color:var(--ink)} .tips li::before{content:"• "}
+  .big{font-size:4rem;text-align:center}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#0f1a2b;--card:#17263d;--ink:#e8eef6;--muted:#9fb0c6;--line:#2c3f5c}
+    .card{box-shadow:6px 6px 0 #000} .mission{background:#1d2f4b}
+    .scene{background:linear-gradient(#1d2f4b,#17263d)} .bubble{background:#0f1a2b}
+    button{background:var(--ink);color:#0f1a2b} button.ghost{background:transparent;color:var(--ink)}
+    input{background:#0f1a2b;color:var(--ink)} .lock .shackle{stroke:#e8eef6} .lock .body{stroke:#e8eef6}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<main>
+  <h1>Password Strength Challenge</h1>
+  <p class="sub">Stop the hacker! Build a password so strong he can't crack it.</p>
+
+  <section class="card" id="game">
+    <div class="top"><span id="roundLbl"></span><div class="dots" id="dots"></div><span id="totalLbl"></span></div>
+    <div class="mission" id="mission"></div>
+
+    <div class="scene" id="scene">
+      <svg class="lock" id="lock" viewBox="0 0 120 120" aria-hidden="true">
+        <rect class="glow" x="20" y="50" width="80" height="66" rx="14"/>
+        <path class="shackle" d="M38 60 V40 a22 22 0 0 1 44 0 V60"/>
+        <rect class="body" x="28" y="58" width="64" height="52" rx="9"/>
+        <circle class="key" cx="60" cy="80" r="7"/><rect class="key" x="57" y="82" width="6" height="14" rx="2"/>
+      </svg>
+      <div class="hacker">
+        <span class="face" id="face">😴</span>
+        <div class="bubble" id="bubble">I'm the hacker. Type a password and let's see!</div>
+        <div class="crack">Time to crack: <b id="crackTime">-</b></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <input id="pw" type="password" autocomplete="off" spellcheck="false" placeholder="Type your password here">
+      <button class="ghost" id="eye" type="button" aria-label="Show or hide password">Show</button>
+    </div>
+    <div class="meter"><div class="bar" id="bar"></div></div>
+    <div class="label"><span id="strength">-</span><span id="score">0 / 100</span></div>
+    <ul id="checks"></ul>
+    <div class="msg" id="msg"></div>
+    <button id="submit" type="button">Lock it</button>
+    <button class="ghost" id="next" type="button" hidden>Next round</button>
+    <p class="note">Never type your real password here; make up a new one just for practice. Everything runs in your browser and nothing is sent anywhere.</p>
+  </section>
+</main>
+
+<script>
+const WORDS=["password","passw0rd","admin","welcome","qwerty","letmein","iloveyou","monkey","dragon","football","cricket",
+"pakistan","lahore","karachi","islamabad","allah","muhammad","ahmed","fatima","login","master","hello","shadow","sunshine",
+"princess","superman","batman","abcd","user","test","love","pyar","dosti","jannat","khan","gmail","facebook","google","computer","summer","winter"];
+const SEQS=["0123","1234","2345","3456","4567","5678","6789","abcd","bcde","cdef","qwer","wert","asdf","zxcv"];
+const ROUNDS=[
+ {text:"Round 1: Make a password that isn't Weak (score 40+).",test:a=>a.score>=40},
+ {text:"Round 2: At least 12 characters and a score of 60+.",test:a=>a.len>=12&&a.score>=60},
+ {text:"Round 3: No common words or patterns (score 70+).",test:a=>!a.hasWord&&!a.hasSeq&&a.score>=70},
+ {text:"Round 4: Use capital, small, number and special characters (score 80+).",test:a=>a.lower&&a.upper&&a.digit&&a.special&&a.score>=80},
+ {text:"Boss Round: 16+ characters, no dictionary words, score 90+!",test:a=>a.len>=16&&!a.hasWord&&!a.hasSeq&&a.score>=90}
+];
+
+function normalize(s){const m={"@":"a","0":"o","1":"i","3":"e","$":"s","5":"s","7":"t","!":"i","4":"a"};
+  return s.toLowerCase().replace(/[@013$57!4]/g,c=>m[c]);}
+function analyze(pw){
+  const len=pw.length,lower=/[a-z]/.test(pw),upper=/[A-Z]/.test(pw),digit=/\d/.test(pw),special=/[^A-Za-z0-9]/.test(pw);
+  const norm=normalize(pw),low=pw.toLowerCase();
+  const hasWord=WORDS.some(w=>norm.includes(w)),hasSeq=SEQS.some(s=>low.includes(s)),hasRepeat=/(.)\1{2,}/.test(pw);
+  let score=Math.min(len,16)*2.5+(lower?10:0)+(upper?10:0)+(digit?10:0)+(special?10:0)+(hasWord?0:20);
+  if(hasSeq)score-=10; if(hasRepeat)score-=10; if(!len)score=0;
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  return {len,lower,upper,digit,special,hasWord,hasSeq,hasRepeat,score};
+}
+function level(s){
+  if(s<40)return{t:"Weak",c:"var(--weak)",face:"😈",say:"Hahaha! I'll crack this in a snap!"};
+  if(s<65)return{t:"Medium",c:"var(--mid)",face:"🤨",say:"Hmm... it'll take a while, but I'll get there."};
+  if(s<85)return{t:"Strong",c:"var(--good)",face:"😓",say:"Ugh, this is hard! I need a lot of time."};
+  return{t:"Very Strong",c:"var(--best)",face:"😭",say:"No! I can't crack this. I give up!"};
+}
+// rough brute-force estimate: 10 billion guesses/second
+function crackTime(a){
+  if(!a.len)return"-";
+  if(a.hasWord||a.hasSeq)return"instantly (under 1 second)";
+  const pool=(a.lower?26:0)+(a.upper?26:0)+(a.digit?10:0)+(a.special?33:0);
+  const sec=Math.pow(pool,a.len)/2/1e10;
+  if(sec<1)return"under 1 second";
+  const u=[[60,"second"],[60,"minute"],[24,"hour"],[365,"day"],[100,"year"]];
+  let v=sec;
+  for(const[d,n]of u){ if(v<d){const r=Math.round(v);return r+" "+n+(r===1?"":"s");} v/=d; }
+  return v>1e4?"millions of years or more":Math.round(v)+" centuries";
+}
+
+const $=id=>document.getElementById(id);
+let round=0,total=0,done=false;
+
+function drawDots(){
+  $("dots").innerHTML=ROUNDS.map((_,i)=>`<span class="dot ${i<round?"done":i===round?"now":""}"></span>`).join("");
+}
+function showRound(){
+  done=false;
+  $("roundLbl").textContent="Round "+(round+1)+"/"+ROUNDS.length;
+  $("totalLbl").textContent="Points: "+total;
+  $("mission").textContent=ROUNDS[round].text;
+  $("pw").value="";$("pw").disabled=false;$("msg").textContent="";$("msg").className="msg";
+  $("submit").hidden=false;$("next").hidden=true;
+  drawDots();update();$("pw").focus();
+}
+function setFace(f){const e=$("face");e.textContent=f;e.classList.add("pop");setTimeout(()=>e.classList.remove("pop"),200);}
+let lastFace="";
+function update(){
+  const pw=$("pw").value,a=analyze(pw),L=level(a.score);
+  $("bar").style.width=a.score+"%";$("bar").style.background=L.c;
+  $("scene").style.setProperty("--lv",pw?L.c:"var(--line)");
+  $("strength").textContent=pw?L.t:"-";$("score").textContent=a.score+" / 100";
+  const lock=$("lock");
+  lock.classList.toggle("open",!pw||a.score<40);
+  lock.classList.toggle("max",a.score>=85);
+  if(pw){ if(L.face!==lastFace){setFace(L.face);lastFace=L.face;} $("bubble").textContent=L.say; }
+  else{ $("face").textContent="😴";lastFace="";$("bubble").textContent="I'm the hacker. Type a password and let's see!"; }
+  $("crackTime").textContent=crackTime(a);
+  const items=[[a.len>=12,"Length 12 or more ("+a.len+" now)"],[a.lower,"Small letters (a-z)"],[a.upper,"Capital letters (A-Z)"],
+    [a.digit,"Numbers (0-9)"],[a.special,"Special characters (!@#$%...)"],[a.len>0&&!a.hasWord,"No common/dictionary words"],
+    [a.len>0&&!a.hasSeq&&!a.hasRepeat,"No sequences or repeats (1234, aaa)"]];
+  $("checks").innerHTML=items.map(([ok,t])=>`<li class="${ok?"ok":"bad"}">${t}</li>`).join("");
+}
+function submit(){
+  if(done)return;
+  const pw=$("pw").value;
+  if(!pw){$("msg").textContent="Type a password first.";$("msg").className="msg lose";return;}
+  const a=analyze(pw);
+  if(ROUNDS[round].test(a)){
+    total+=a.score;done=true;
+    $("msg").textContent="Locked! The hacker lost. +"+a.score+" points";$("msg").className="msg win";
+    $("totalLbl").textContent="Points: "+total;
+    $("lock").classList.remove("open");setFace("😭");
+    $("submit").hidden=true;$("pw").disabled=true;$("next").hidden=false;
+    $("next").textContent=round===ROUNDS.length-1?"See result":"Next round";
+    confetti();
+  }else{
+    let h="The hacker got in! ";
+    if(a.hasWord)h+="Remove common words.";else if(a.hasSeq||a.hasRepeat)h+="Remove sequences/repeats.";
+    else if(a.len<12)h+="Make the password longer.";else h+="Add more character variety.";
+    $("msg").textContent=h;$("msg").className="msg lose";
+    $("lock").classList.remove("wiggle");void $("lock").getBoundingClientRect();$("lock").classList.add("wiggle");
+    $("game").classList.remove("shake");void $("game").offsetWidth;$("game").classList.add("shake");
+    setFace("😈");
+  }
+}
+function finish(){
+  const rank=total>=450?"Cyber Guardian":total>=350?"Security Pro":total>=250?"Learner":"Beginner";
+  const icon=total>=450?"🛡️":total>=350?"🔐":total>=250?"🔑":"🌱";
+  $("game").classList.add("end");
+  $("game").innerHTML=`<div class="big">${icon}</div><h2>${rank}!</h2><p><b>${total} / ${ROUNDS.length*100}</b> points</p>
+   <p>What you learned today:</p><ul class="tips">
+   <li>A long password beats a short complex one.</li>
+   <li>Mix different types of characters.</li>
+   <li>Avoid names, cities, "password" and "1234".</li>
+   <li>Use a different password for every account.</li>
+   <li>Use a password manager and 2-step verification.</li></ul>
+   <button id="again" type="button">Play again</button>`;
+  $("again").onclick=()=>location.reload();
+  confetti();
+}
+
+// confetti
+function confetti(){
+  const c=$("confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const cols=["#c8453b","#e09a2b","#2f8f5b","#1b6ca8","#8e44ad"];
+  const ps=Array.from({length:90},()=>({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*12,vy:Math.random()*-10-2,
+    s:4+Math.random()*5,col:cols[Math.random()*5|0],r:Math.random()*6}));
+  let t=0;
+  (function f(){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{p.vy+=.3;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);
+      x.fillStyle=p.col;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore();});
+    if(++t<110)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+$("pw").addEventListener("input",update);
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
+$("submit").onclick=submit;
+$("next").onclick=()=>{round++;round>=ROUNDS.length?finish():showRound();};
+$("eye").onclick=()=>{const p=$("pw"),s=p.type==="password";p.type=s?"text":"password";$("eye").textContent=s?"Hide":"Show";};
+showRound();
+</script>
+</body>
+</html>
